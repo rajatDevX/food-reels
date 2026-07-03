@@ -1,4 +1,5 @@
 const userModel=require("../models/user.model");
+const foodPartnerModel=require("../models/foodpartner.model");
 const bcrypt=require("bcryptjs");
 const jwt=require("jsonwebtoken");
 
@@ -77,4 +78,83 @@ async function logoutUser(req,res){
 }
 
 
-module.exports={registerUser,loginUser,logoutUser};
+async function registerFoodPartner(req,res){
+    const {name,email,password}=req.body;
+    const isAccountAlreadyExist=await foodPartnerModel.findOne({email});
+
+    if(isAccountAlreadyExist){
+        return res.status(400).json({
+            message:"Food Partner already exists"
+        })
+    }
+
+    const hashedPassword=await bcrypt.hash(password,10);
+
+    const foodPartner=await foodPartnerModel.create({
+        name,email,password:hashedPassword
+    })
+
+    const token = jwt.sign(
+      {
+        id: foodPartner._id,
+      },
+      process.env.JWT_SECRET,
+      { expiresIn: "1h" },
+    );
+
+    res.cookie("token",token);
+
+    res.status(201).json({
+        message:"Food Partner registered successfully",
+        foodPartner:{
+            _id:foodPartner._id,
+            name:foodPartner.name,
+            email:foodPartner.email,
+            
+        }
+    });
+
+}
+
+
+async function loginFoodPartner(req,res){
+    const {email,password}=req.body;
+    const foodPartner=await foodPartnerModel.findOne({email});
+    if(!foodPartner){
+        return res.status(400).json({    
+            message:"inavalid email and password"
+        })
+    }
+    const isPasswordValid=await bcrypt.compare(password,foodPartner.password);
+    if(!isPasswordValid){
+        return res.status(400).json({
+            message:"inavalid email and password"
+        })
+    }
+
+    const token=jwt.sign({
+        id:foodPartner._id
+    }, process.env.JWT_SECRET, {expiresIn:"1h"});
+
+    res.cookie("token",token);
+
+    res.status(200).json({
+        message:"Food Partner logged in successfully",
+        foodPartner:{
+            _id:foodPartner._id,
+            name:foodPartner.name,
+            email:foodPartner.email,
+        }
+    });
+}
+
+
+
+function logoutFoodPartner(req,res){
+    res.clearCookie("token");
+    res.status(200).json({
+        message:"Food Partner logged out successfully"
+    });
+}
+
+module.exports={registerUser,loginUser,logoutUser,registerFoodPartner,loginFoodPartner,logoutFoodPartner};

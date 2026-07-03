@@ -6,7 +6,7 @@ const app =express();
 app.use(cookieParser());
 app.use(express.json());
 
-app.use("/api",authRoutes);
+app.use("/api/auth",authRoutes);
 
 app.get("/",(req,res)=>{
     res.send("Hello World");
