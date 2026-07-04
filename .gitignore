@@ -4,3 +4,4 @@ dist/
 frontend/node_modules/
 .env
 .DS_Store
+*.mp4
